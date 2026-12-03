@@ -105,7 +105,25 @@ async function loadPublishedJobs(): Promise<any[]> {
   }
 
   const data = await response.json();
-  jobsCache = Array.isArray(data) ? data : (data?.data || []);
+  if (data && !Array.isArray(data) && data.format === "jobs-parts-v1") {
+    if (!Array.isArray(data.parts) || data.parts.length === 0 || !Number.isInteger(data.count)) {
+      throw new Error("Indice delle commesse non valido");
+    }
+    const base = new URL(url, window.location.href);
+    const all: any[] = [];
+    for (const part of data.parts) {
+      if (typeof part !== "string" || !/^jobs-part-[0-9]+\.json$/.test(part)) throw new Error("Nome parte commesse non valido");
+      const partResponse = await fetch(new URL(part, base).href, { cache: "no-store" });
+      if (!partResponse.ok) throw new Error(`Errore lettura ${part}: ${partResponse.status}`);
+      const records = await partResponse.json();
+      if (!Array.isArray(records)) throw new Error(`Formato non valido: ${part}`);
+      for (const record of records) all.push(record);
+    }
+    if (all.length !== data.count) throw new Error("Numero di commesse incompleto");
+    jobsCache = all;
+  } else {
+    jobsCache = Array.isArray(data) ? data : (data?.data || []);
+  }
   return jobsCache;
 }
 
