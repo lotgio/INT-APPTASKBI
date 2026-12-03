@@ -108,6 +108,9 @@ jobs:
           [ -f public/resources.json ] && cp public/resources.json dist/resources.json || echo "resources.json non presente, skip"
           [ -f public/activity-logs.json ] && cp public/activity-logs.json dist/activity-logs.json || echo "activity-logs.json non presente: la pagina mostrerà un avviso"
       
+      - name: Split jobs into publishable files
+        run: python split-published-jobs.py
+
       - name: Deploy to GitHub Pages
         uses: peaceiris/actions-gh-pages@v3
         with:
